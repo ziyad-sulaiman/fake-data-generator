@@ -1,18 +1,25 @@
+import initSqlJs from 'sql.js';
+import sqlWasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
+
+/**
+ * Handles formatting and downloading generated data as CSV, JSON, or SQLite (.db).
+ */
 export class DataExporter {
   static sqlPromise = null;
 
   static async getSqlEngine() {
-    if (typeof window.initSqlJs !== 'function') {
-      throw new Error('sql.js is not loaded. Ensure ./node_modules/sql.js/dist/sql-wasm.js is included.');
-    }
-
     if (!this.sqlPromise) {
-      this.sqlPromise = window.initSqlJs({
-        locateFile: (file) => `./node_modules/sql.js/dist/${file}`
+      this.sqlPromise = initSqlJs({
+        locateFile: () => sqlWasmUrl
       });
     }
 
-    return this.sqlPromise;
+    try {
+      return await this.sqlPromise;
+    } catch (err) {
+      this.sqlPromise = null;
+      throw err;
+    }
   }
 
   static convertToCsv(data) {
@@ -102,34 +109,34 @@ export class DataExporter {
   }
 
   static async exportData(format, data, baseFilename = `dataset_${Date.now()}`) {
-  if (!Array.isArray(data) || data.length === 0) {
-    throw new Error('No generated array data available to export.');
-  }
+    if (!Array.isArray(data) || data.length === 0) {
+      throw new Error('No generated array data available to export.');
+    }
 
-  const normalized = String(format ?? 'csv').trim().toLowerCase();
+    const normalized = String(format ?? 'csv').trim().toLowerCase();
 
-  switch (normalized) {
-    case 'csv': {
-      const csvText = this.convertToCsv(data);
-      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
-      this.triggerBlobDownload(blob, `${baseFilename}.csv`);
-      return;
+    switch (normalized) {
+      case 'csv': {
+        const csvText = this.convertToCsv(data);
+        const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+        this.triggerBlobDownload(blob, `${baseFilename}.csv`);
+        return;
+      }
+      case 'json': {
+        const jsonText = this.convertToJson(data);
+        const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8;' });
+        this.triggerBlobDownload(blob, `${baseFilename}.json`);
+        return;
+      }
+      case 'db':
+      case 'sqlite': {
+        const sqliteBytes = await this.buildSqliteBuffer(data, 'records');
+        const blob = new Blob([sqliteBytes], { type: 'application/x-sqlite3' });
+        this.triggerBlobDownload(blob, `${baseFilename}.db`);
+        return;
+      }
+      default:
+        throw new Error(`Unsupported export format: "${format}"`);
     }
-    case 'json': {
-      const jsonText = this.convertToJson(data);
-      const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8;' });
-      this.triggerBlobDownload(blob, `${baseFilename}.json`);
-      return;
-    }
-    case 'db':
-    case 'sqlite': {
-      const sqliteBytes = await this.buildSqliteBuffer(data, 'records');
-      const blob = new Blob([sqliteBytes], { type: 'application/x-sqlite3' });
-      this.triggerBlobDownload(blob, `${baseFilename}.db`);
-      return;
-    }
-    default:
-      throw new Error(`Unsupported export format: "${format}"`);
   }
-}
 }

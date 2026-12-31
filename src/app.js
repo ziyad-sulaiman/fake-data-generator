@@ -3,6 +3,10 @@ import { SchemaUI } from './ui/SchemaUI.js';
 import { PreviewUI } from './ui/PreviewUI.js';
 import { DataGenerator } from './services/DataGenerator.js';
 import { DataExporter } from './services/DataExporter.js';
+import 'bootstrap/dist/css/bootstrap.min.css';
+import 'bootstrap-icons/font/bootstrap-icons.css';
+import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+
 
 /**
  * Application Orchestrator / Controller Class

@@ -14,7 +14,7 @@
   "type": "commonjs",
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
-    "vite": "^8.3.5"
+    "vite": "^8.4.6"
   },
   "dependencies": {
     "bootstrap": "^5.3.8",
